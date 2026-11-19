@@ -1,0 +1,52 @@
+package uk.ac.tees.mad.sharequick.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import uk.ac.tees.mad.sharequick.app.AppContainer
+import uk.ac.tees.mad.sharequick.station.launch.SplashScreen
+
+@Composable
+fun ShareQuickNavGraph(container: AppContainer) {
+    val navController = rememberNavController()
+
+    NavHost(navController = navController, startDestination = Route.Splash.path) {
+
+        composable(Route.Splash.path) {
+            SplashScreen(
+                viewModel = container.splashViewModel(),
+                onNavigateToHome = { navController.navigate(Route.Home.path) { popUpTo(Route.Splash.path) { inclusive = true } } },
+                onNavigateToAuth = { navController.navigate(Route.Auth.path) { popUpTo(Route.Splash.path) { inclusive = true } } }
+            )
+        }
+
+        composable(Route.Auth.path) {
+        }
+
+        composable(Route.Home.path) {
+        }
+
+        composable(
+            route = Route.Transfer.path,
+            arguments = listOf(
+                navArgument(Route.Transfer.ARG_FILE_PATH) { type = NavType.StringType },
+                navArgument(Route.Transfer.ARG_FILE_NAME) { type = NavType.StringType },
+                navArgument(Route.Transfer.ARG_FILE_SIZE) { type = NavType.LongType },
+                navArgument(Route.Transfer.ARG_FILE_MIME) { type = NavType.StringType },
+                navArgument(Route.Transfer.ARG_DEVICE_ID) { type = NavType.StringType },
+                navArgument(Route.Transfer.ARG_DEVICE_NAME) { type = NavType.StringType },
+                navArgument(Route.Transfer.ARG_TRANSPORT) { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            val args = backStackEntry.arguments
+
+        }
+
+        composable(Route.Settings.path) {
+
+        }
+    }
+}
