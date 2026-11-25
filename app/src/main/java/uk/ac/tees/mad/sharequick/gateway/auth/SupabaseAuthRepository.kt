@@ -3,10 +3,12 @@ package uk.ac.tees.mad.sharequick.gateway.auth
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.SupabaseClientBuilder
 import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.gotrue.Auth
 import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.gotrue.providers.builtin.Email
 import io.github.jan.supabase.gotrue.user.UserInfo
 import io.github.jan.supabase.postgrest.Postgrest
+import io.ktor.websocket.WebSocketDeflateExtension.Companion.install
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import uk.ac.tees.mad.sharequick.hub.entity.SqUser
@@ -18,6 +20,7 @@ class SupabaseAuthRepository : AuthPort {
             supabaseUrl = "https://gbdfvzbpcstyzrucqyul.supabase.co",
             supabaseKey = "sb_publishable_k2LXn0VhncBeQNuZxduuIQ_b0Fk-11D"
           ) {
+            install(Auth)
             install(Postgrest)
     }
     private val auth get() = supabase.auth
