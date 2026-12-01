@@ -8,6 +8,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import uk.ac.tees.mad.sharequick.app.AppContainer
 import uk.ac.tees.mad.sharequick.station.access.AuthScreen
+import uk.ac.tees.mad.sharequick.station.dock.HomeScreen
 import uk.ac.tees.mad.sharequick.station.launch.SplashScreen
 
 @Composable
@@ -29,10 +30,16 @@ fun ShareQuickNavGraph(container: AppContainer) {
                 viewModel = container.authViewModel(),
                 onNavigateToHome = { navController.navigate(Route.Home.path) { popUpTo(Route.Auth.path) { inclusive = true } } }
             )
-
         }
 
         composable(Route.Home.path) {
+            HomeScreen(
+                viewModel = container.homeViewModel(),
+                onNavigateToTransfer = { filePath, fileName, fileSize, fileMime, deviceId, deviceName, transport ->
+                    navController.navigate(Route.Transfer.buildRoute(filePath, fileName, fileSize, fileMime, deviceId, deviceName, transport))
+                },
+                onNavigateToSettings = { navController.navigate(Route.Settings.path) }
+            )
         }
 
         composable(
