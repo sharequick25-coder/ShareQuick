@@ -2,6 +2,7 @@ package uk.ac.tees.mad.sharequick.app
 
 import android.content.Context
 import uk.ac.tees.mad.sharequick.capability.auth.AuthViewModel
+import uk.ac.tees.mad.sharequick.capability.settings.SettingsViewModel
 import uk.ac.tees.mad.sharequick.capability.sharing.HomeViewModel
 import uk.ac.tees.mad.sharequick.capability.sharing.TransferViewModel
 import uk.ac.tees.mad.sharequick.gateway.auth.SupabaseAuthRepository
@@ -31,5 +32,5 @@ class AppContainer(private val context: Context) {
     fun transferViewModel(filePath: String, fileName: String, fileSize: Long, fileMime: String, deviceId: String, deviceName: String, transport: String, role: String) =
         TransferViewModel(filePath, fileName, fileSize, fileMime, deviceId, deviceName, transport, role, transferEngine, bluetoothTransferEngine, hotspotGateway, historyRepository, storageGateway)
 
-
+    fun settingsViewModel() = SettingsViewModel(authRepository, historyRepository)
 }

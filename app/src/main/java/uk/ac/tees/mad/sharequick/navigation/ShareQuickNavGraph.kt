@@ -9,6 +9,7 @@ import androidx.navigation.navArgument
 import uk.ac.tees.mad.sharequick.app.AppContainer
 import uk.ac.tees.mad.sharequick.station.access.AuthScreen
 import uk.ac.tees.mad.sharequick.station.beam.TransferScreen
+import uk.ac.tees.mad.sharequick.station.control.SettingsScreen
 import uk.ac.tees.mad.sharequick.station.dock.HomeScreen
 import uk.ac.tees.mad.sharequick.station.launch.SplashScreen
 
@@ -93,7 +94,14 @@ fun ShareQuickNavGraph(container: AppContainer) {
         }
 
         composable(Route.Settings.path) {
-
+            SettingsScreen(
+                viewModel = container.settingsViewModel(),
+                onNavigateToAuth = {
+                    navController.navigate(Route.Auth.path) {
+                        popUpTo(Route.Home.path) { inclusive = true }
+                    }
+                }
+            )
         }
     }
 }
