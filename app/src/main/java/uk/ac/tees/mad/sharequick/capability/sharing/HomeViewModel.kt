@@ -21,7 +21,7 @@ sealed class ScanState {
 data class HomeUiState(
     val selectedFile: FilePayload? = null,
     val scanState: ScanState = ScanState.Idle,
-    val activeTransport: TransportType = TransportType.WIFI_DIRECT
+    val activeTransport: TransportType = TransportType.HOTSPOT
 )
 
 class HomeViewModel(
@@ -49,14 +49,15 @@ class HomeViewModel(
         _uiState.value = _uiState.value.copy(activeTransport = transport, scanState = ScanState.Idle)
     }
 
-    fun startScan() {
+    fun startBluetoothScan() {
         scanJob?.cancel()
         _uiState.value = _uiState.value.copy(scanState = ScanState.Scanning)
         scanJob = viewModelScope.launch {
-            val gateway = if (_uiState.value.activeTransport == TransportType.BLUETOOTH) bluetoothGateway else wifiDirectGateway
             try {
-                gateway.discoverPeers().collect { peers ->
-                    _uiState.value = _uiState.value.copy(scanState = if (peers.isEmpty()) ScanState.Scanning else ScanState.Found(peers))
+                bluetoothGateway.discoverPeers().collect { peers ->
+                    _uiState.value = _uiState.value.copy(
+                        scanState = if (peers.isEmpty()) ScanState.Scanning else ScanState.Found(peers)
+                    )
                 }
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(scanState = ScanState.Error(e.message ?: "Scan failed"))

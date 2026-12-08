@@ -8,6 +8,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import uk.ac.tees.mad.sharequick.app.AppContainer
 import uk.ac.tees.mad.sharequick.station.access.AuthScreen
+import uk.ac.tees.mad.sharequick.station.beam.TransferScreen
 import uk.ac.tees.mad.sharequick.station.dock.HomeScreen
 import uk.ac.tees.mad.sharequick.station.launch.SplashScreen
 
@@ -35,10 +36,23 @@ fun ShareQuickNavGraph(container: AppContainer) {
         composable(Route.Home.path) {
             HomeScreen(
                 viewModel = container.homeViewModel(),
-                onNavigateToTransfer = { filePath, fileName, fileSize, fileMime, deviceId, deviceName, transport ->
-                    navController.navigate(Route.Transfer.buildRoute(filePath, fileName, fileSize, fileMime, deviceId, deviceName, transport))
+                onNavigateToTransfer = { filePath, fileName, fileSize, fileMime, deviceId, deviceName, transport, role ->
+                    navController.navigate(
+                        Route.Transfer.buildRoute(
+                            filePath = filePath,
+                            fileName = fileName,
+                            fileSize = fileSize,
+                            fileMime = fileMime,
+                            deviceId = deviceId,
+                            deviceName = deviceName,
+                            transport = transport,
+                            role = role
+                        )
+                    )
                 },
-                onNavigateToSettings = { navController.navigate(Route.Settings.path) }
+                onNavigateToSettings = {
+                    navController.navigate(Route.Settings.path)
+                }
             )
         }
 
@@ -55,7 +69,27 @@ fun ShareQuickNavGraph(container: AppContainer) {
             )
         ) { backStackEntry ->
             val args = backStackEntry.arguments
-
+            TransferScreen(
+                viewModel = container.transferViewModel(
+                    filePath = java.net.URLDecoder.decode(
+                        args?.getString(Route.Transfer.ARG_FILE_PATH) ?: "", "UTF-8"
+                    ),
+                    fileName = java.net.URLDecoder.decode(
+                        args?.getString(Route.Transfer.ARG_FILE_NAME) ?: "", "UTF-8"
+                    ),
+                    fileSize = args?.getLong(Route.Transfer.ARG_FILE_SIZE) ?: 0L,
+                    fileMime = java.net.URLDecoder.decode(
+                        args?.getString(Route.Transfer.ARG_FILE_MIME) ?: "", "UTF-8"
+                    ),
+                    deviceId = args?.getString(Route.Transfer.ARG_DEVICE_ID) ?: "",
+                    deviceName = java.net.URLDecoder.decode(
+                        args?.getString(Route.Transfer.ARG_DEVICE_NAME) ?: "", "UTF-8"
+                    ),
+                    transport = args?.getString(Route.Transfer.ARG_TRANSPORT) ?: "HOTSPOT",
+                    role = args?.getString(Route.Transfer.ARG_ROLE) ?: "SENDER"
+                ),
+                onNavigateBack = { navController.popBackStack() }
+            )
         }
 
         composable(Route.Settings.path) {

@@ -1,6 +1,5 @@
 package uk.ac.tees.mad.sharequick.hub.entity
 
-
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -20,6 +19,8 @@ data class FilePayload(val name: String, val sizeBytes: Long, val mimeType: Stri
 data class P2pPeer(val id: String, val name: String, val transport: TransportType, val signalStrength: Int = 0)
 
 enum class TransportType { WIFI_DIRECT, BLUETOOTH, HOTSPOT }
+
+enum class TransferRole { SENDER, RECEIVER }
 
 @Serializable
 data class TransferProgress(val bytesTransferred: Long, val totalBytes: Long, val speedBps: Long, val direction: TransferDirection) {

@@ -8,7 +8,7 @@ import android.provider.MediaStore
 import uk.ac.tees.mad.sharequick.hub.entity.FilePayload
 import uk.ac.tees.mad.sharequick.hub.port.FilePort
 
-class StorageGateway(private val context: Context) : FilePort {
+class StorageGateway(val context: Context) : FilePort {
 
     fun resolveFilePayload(uri: Uri): FilePayload? = try {
         context.contentResolver.query(uri, null, null, null, null)?.use {

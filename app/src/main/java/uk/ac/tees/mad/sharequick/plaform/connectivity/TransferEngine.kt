@@ -43,6 +43,7 @@ class TransferEngine {
     fun receiveFile(outputStream: OutputStream, totalBytes: Long): Flow<TransferProgress> = flow {
         val server = ServerSocket(TRANSFER_PORT).also { serverSocket = it }
         val socket = server.accept().also { activeSocket = it }
+        server.close()
         val input = socket.getInputStream()
         var bytesReceived = 0L
         val buffer = ByteArray(CHUNK_SIZE)
@@ -56,7 +57,7 @@ class TransferEngine {
                 emit(TransferProgress(bytesReceived, totalBytes, (bytesReceived * 1000L) / elapsed, TransferDirection.RECEIVE))
             }
             outputStream.flush()
-        } finally { outputStream.close(); socket.close(); server.close(); activeSocket = null; serverSocket = null }
+        } finally { outputStream.close(); socket.close(); activeSocket = null; serverSocket = null }
     }.flowOn(Dispatchers.IO)
 
     fun cancel() {
