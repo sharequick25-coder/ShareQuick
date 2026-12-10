@@ -20,7 +20,10 @@ class SupabaseAuthRepository : AuthPort {
             supabaseUrl = "https://gbdfvzbpcstyzrucqyul.supabase.co",
             supabaseKey = "sb_publishable_k2LXn0VhncBeQNuZxduuIQ_b0Fk-11D"
           ) {
-            install(Auth)
+            install(Auth){
+                alwaysAutoRefresh = false
+                autoSaveToStorage = true
+            }
             install(Postgrest)
     }
     private val auth get() = supabase.auth

@@ -24,8 +24,13 @@ class SplashViewModel(private val authPort: AuthPort) : ViewModel() {
 
     private fun checkSession() {
         viewModelScope.launch {
-            delay(1800L)
-            _sessionState.value = if (authPort.currentUser() != null) AuthSessionState.Active else AuthSessionState.Expired
+            delay(1600L)
+            val user = try {
+                authPort.currentUser()
+            } catch (_: Exception) {
+                null
+            }
+            _sessionState.value = if (user != null) AuthSessionState.Active else AuthSessionState.Expired
         }
     }
 }

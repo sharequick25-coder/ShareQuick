@@ -1,5 +1,6 @@
 package uk.ac.tees.mad.sharequick.capability.sharing
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -9,24 +10,26 @@ import kotlinx.coroutines.launch
 import uk.ac.tees.mad.sharequick.gateway.storage.LocalHistoryRepository
 import uk.ac.tees.mad.sharequick.hub.entity.*
 import uk.ac.tees.mad.sharequick.platform.connectivity.BluetoothGateway
-import uk.ac.tees.mad.sharequick.platform.connectivity.WiFiDirectGateway
+import uk.ac.tees.mad.sharequick.platform.util.ServiceReadiness
+import uk.ac.tees.mad.sharequick.platform.util.SystemServicesChecker
 
 sealed class ScanState {
     data object Idle : ScanState()
     data object Scanning : ScanState()
     data class Found(val peers: List<P2pPeer>) : ScanState()
     data class Error(val message: String) : ScanState()
+    data class ServiceDisabled(val message: String, val settingsAction: String) : ScanState()
 }
 
 data class HomeUiState(
     val selectedFile: FilePayload? = null,
     val scanState: ScanState = ScanState.Idle,
-    val activeTransport: TransportType = TransportType.HOTSPOT
+    // ✅ Default is BLUETOOTH — the only supported transport
+    val activeTransport: TransportType = TransportType.BLUETOOTH
 )
 
 class HomeViewModel(
     private val historyRepository: LocalHistoryRepository,
-    private val wifiDirectGateway: WiFiDirectGateway,
     private val bluetoothGateway: BluetoothGateway
 ) : ViewModel() {
 
@@ -42,14 +45,22 @@ class HomeViewModel(
         _uiState.value = _uiState.value.copy(selectedFile = resolvePayload(uri))
     }
 
-    fun clearSelectedFile() { _uiState.value = _uiState.value.copy(selectedFile = null) }
-
-    fun setTransport(transport: TransportType) {
-        scanJob?.cancel()
-        _uiState.value = _uiState.value.copy(activeTransport = transport, scanState = ScanState.Idle)
+    fun clearSelectedFile() {
+        _uiState.value = _uiState.value.copy(selectedFile = null)
     }
 
-    fun startBluetoothScan() {
+    fun startBluetoothScan(context: Context) {
+        val readiness = SystemServicesChecker.readinessFor(context, "BLUETOOTH")
+        if (readiness !is ServiceReadiness.Ready) {
+            _uiState.value = _uiState.value.copy(
+                scanState = ScanState.ServiceDisabled(
+                    message = "Bluetooth is turned off. Please enable it to discover nearby devices.",
+                    settingsAction = "bluetooth"
+                )
+            )
+            return
+        }
+
         scanJob?.cancel()
         _uiState.value = _uiState.value.copy(scanState = ScanState.Scanning)
         scanJob = viewModelScope.launch {
@@ -60,12 +71,20 @@ class HomeViewModel(
                     )
                 }
             } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(scanState = ScanState.Error(e.message ?: "Scan failed"))
+                _uiState.value = _uiState.value.copy(
+                    scanState = ScanState.Error(e.message ?: "Scan failed")
+                )
             }
         }
     }
 
-    fun stopScan() { scanJob?.cancel(); _uiState.value = _uiState.value.copy(scanState = ScanState.Idle) }
+    fun stopScan() {
+        scanJob?.cancel()
+        _uiState.value = _uiState.value.copy(scanState = ScanState.Idle)
+    }
 
-    override fun onCleared() { super.onCleared(); scanJob?.cancel() }
+    override fun onCleared() {
+        super.onCleared()
+        scanJob?.cancel()
+    }
 }

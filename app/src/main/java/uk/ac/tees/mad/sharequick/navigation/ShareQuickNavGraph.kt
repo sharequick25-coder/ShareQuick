@@ -22,15 +22,27 @@ fun ShareQuickNavGraph(container: AppContainer) {
         composable(Route.Splash.path) {
             SplashScreen(
                 viewModel = container.splashViewModel(),
-                onNavigateToHome = { navController.navigate(Route.Home.path) { popUpTo(Route.Splash.path) { inclusive = true } } },
-                onNavigateToAuth = { navController.navigate(Route.Auth.path) { popUpTo(Route.Splash.path) { inclusive = true } } }
+                onNavigateToHome = {
+                    navController.navigate(Route.Home.path) {
+                        popUpTo(Route.Splash.path) { inclusive = true }
+                    }
+                },
+                onNavigateToAuth = {
+                    navController.navigate(Route.Auth.path) {
+                        popUpTo(Route.Splash.path) { inclusive = true }
+                    }
+                }
             )
         }
 
         composable(Route.Auth.path) {
             AuthScreen(
                 viewModel = container.authViewModel(),
-                onNavigateToHome = { navController.navigate(Route.Home.path) { popUpTo(Route.Auth.path) { inclusive = true } } }
+                onNavigateToHome = {
+                    navController.navigate(Route.Home.path) {
+                        popUpTo(Route.Auth.path) { inclusive = true }
+                    }
+                }
             )
         }
 
@@ -39,21 +51,10 @@ fun ShareQuickNavGraph(container: AppContainer) {
                 viewModel = container.homeViewModel(),
                 onNavigateToTransfer = { filePath, fileName, fileSize, fileMime, deviceId, deviceName, transport, role ->
                     navController.navigate(
-                        Route.Transfer.buildRoute(
-                            filePath = filePath,
-                            fileName = fileName,
-                            fileSize = fileSize,
-                            fileMime = fileMime,
-                            deviceId = deviceId,
-                            deviceName = deviceName,
-                            transport = transport,
-                            role = role
-                        )
+                        Route.Transfer.buildRoute(filePath, fileName, fileSize, fileMime, deviceId, deviceName, transport, role)
                     )
                 },
-                onNavigateToSettings = {
-                    navController.navigate(Route.Settings.path)
-                }
+                onNavigateToSettings = { navController.navigate(Route.Settings.path) }
             )
         }
 
@@ -66,7 +67,9 @@ fun ShareQuickNavGraph(container: AppContainer) {
                 navArgument(Route.Transfer.ARG_FILE_MIME) { type = NavType.StringType },
                 navArgument(Route.Transfer.ARG_DEVICE_ID) { type = NavType.StringType },
                 navArgument(Route.Transfer.ARG_DEVICE_NAME) { type = NavType.StringType },
-                navArgument(Route.Transfer.ARG_TRANSPORT) { type = NavType.StringType }
+                navArgument(Route.Transfer.ARG_TRANSPORT) { type = NavType.StringType },
+                // ✅ This was missing — caused role to always be null → always SENDER
+                navArgument(Route.Transfer.ARG_ROLE) { type = NavType.StringType }
             )
         ) { backStackEntry ->
             val args = backStackEntry.arguments
@@ -86,7 +89,6 @@ fun ShareQuickNavGraph(container: AppContainer) {
                     deviceName = java.net.URLDecoder.decode(
                         args?.getString(Route.Transfer.ARG_DEVICE_NAME) ?: "", "UTF-8"
                     ),
-                    transport = args?.getString(Route.Transfer.ARG_TRANSPORT) ?: "HOTSPOT",
                     role = args?.getString(Route.Transfer.ARG_ROLE) ?: "SENDER"
                 ),
                 onNavigateBack = { navController.popBackStack() }
