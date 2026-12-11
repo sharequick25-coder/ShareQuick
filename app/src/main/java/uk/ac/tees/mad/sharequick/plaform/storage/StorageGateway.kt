@@ -5,25 +5,35 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.provider.OpenableColumns
+import android.util.Log
 import uk.ac.tees.mad.sharequick.hub.entity.FilePayload
 import uk.ac.tees.mad.sharequick.hub.port.FilePort
 
 class StorageGateway(val context: Context) : FilePort {
 
-    fun resolveFilePayload(uri: Uri): FilePayload? = try {
-        context.contentResolver.query(uri, null, null, null, null)?.use {
-            if (it.moveToFirst()) {
-                val nameIndex = it.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-                val sizeIndex = it.getColumnIndex(android.provider.OpenableColumns.SIZE)
+    fun resolveFilePayload(uri: Uri): FilePayload? {
+        return try {
+            val cursor = context.contentResolver.query(uri, null, null, null, null)
+            cursor?.use {
+                val nameIndex = it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                val sizeIndex = it.getColumnIndex(OpenableColumns.SIZE)
+                it.moveToFirst()
+                val name = it.getString(nameIndex) ?: uri.lastPathSegment ?: "file"
+                val size = if (sizeIndex != -1) it.getLong(sizeIndex) else 0L
+                val mime = context.contentResolver.getType(uri) ?: "application/octet-stream"
                 FilePayload(
-                    name = if (nameIndex >= 0) it.getString(nameIndex) else "unknown",
-                    sizeBytes = if (sizeIndex >= 0) it.getLong(sizeIndex) else 0L,
-                    mimeType = context.contentResolver.getType(uri) ?: "application/octet-stream",
-                    uriString = uri.toString()
+                    name = name,
+                    sizeBytes = size,
+                    mimeType = mime,
+                    uriString = uri.toString()   // must be uri.toString(), not encoded
                 )
-            } else null
+            }
+        } catch (e: Exception) {
+            Log.e("StorageGateway", "Failed to resolve file payload", e)
+            null
         }
-    } catch (e: Exception) { null }
+    }
 
     override suspend fun saveToDownloads(payload: FilePayload, bytes: ByteArray): Result<String> = try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

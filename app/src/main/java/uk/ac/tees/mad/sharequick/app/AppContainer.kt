@@ -16,12 +16,28 @@ class AppContainer(private val context: Context) {
     val authRepository: SupabaseAuthRepository by lazy { SupabaseAuthRepository() }
     val historyRepository: LocalHistoryRepository by lazy { LocalHistoryRepository(context) }
     val bluetoothGateway: BluetoothGateway by lazy { BluetoothGateway(context) }
-    val bluetoothTransferEngine: BluetoothTransferEngine by lazy { BluetoothTransferEngine(context) }
     val storageGateway: StorageGateway by lazy { StorageGateway(context) }
 
+    // Engine is recreated per transfer — never reused across sessions
+    private var _bluetoothTransferEngine: BluetoothTransferEngine? = null
+    private fun freshEngine(): BluetoothTransferEngine {
+        _bluetoothTransferEngine?.cancel()
+        _bluetoothTransferEngine = BluetoothTransferEngine(context)
+        return _bluetoothTransferEngine!!
+    }
+
+    val homeViewModel: HomeViewModel by lazy {
+        HomeViewModel(historyRepository, bluetoothGateway)
+    }
+
+    fun homeViewModel() = homeViewModel
     fun splashViewModel() = SplashViewModel(authRepository)
     fun authViewModel() = AuthViewModel(authRepository)
-    fun homeViewModel() = HomeViewModel(historyRepository, bluetoothGateway)
+    fun settingsViewModel() = SettingsViewModel(authRepository, historyRepository)
+
+    var pendingInputStream: java.io.InputStream? = null
+
+    private var cachedTransferViewModel: TransferViewModel? = null
 
     fun transferViewModel(
         filePath: String,
@@ -31,17 +47,34 @@ class AppContainer(private val context: Context) {
         deviceId: String,
         deviceName: String,
         role: String
-    ) = TransferViewModel(
-        filePath = filePath,
-        fileName = fileName,
-        fileSize = fileSize,
-        fileMime = fileMime,
-        deviceId = deviceId,
-        deviceName = deviceName,
-        role = role,
-        bluetoothTransferEngine = bluetoothTransferEngine,
-        historyRepository = historyRepository,
-        storageGateway = storageGateway
-    )
-    fun settingsViewModel() = SettingsViewModel(authRepository, historyRepository)
+    ): TransferViewModel {
+        // Return cached only if it's the exact same instance (same object identity)
+        // DO NOT match by deviceId/role — that caused stale state reuse
+        cachedTransferViewModel?.let { return it }
+
+        val stream = pendingInputStream
+        pendingInputStream = null
+
+        val vm = TransferViewModel(
+            filePath = filePath,
+            fileName = fileName,
+            fileSize = fileSize,
+            fileMime = fileMime,
+            deviceId = deviceId,
+            deviceName = deviceName,
+            role = role,
+            inputStream = stream,
+            bluetoothTransferEngine = freshEngine(),  // always a fresh engine
+            historyRepository = historyRepository,
+            storageGateway = storageGateway
+        )
+        cachedTransferViewModel = vm
+        return vm
+    }
+
+    fun clearTransferViewModel() {
+        _bluetoothTransferEngine?.cancel()
+        _bluetoothTransferEngine = null
+        cachedTransferViewModel = null
+    }
 }

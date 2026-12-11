@@ -1,5 +1,6 @@
 package uk.ac.tees.mad.sharequick.app
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.delay
@@ -20,17 +21,24 @@ class SplashViewModel(private val authPort: AuthPort) : ViewModel() {
     private val _sessionState = MutableStateFlow<AuthSessionState>(AuthSessionState.Checking)
     val sessionState: StateFlow<AuthSessionState> = _sessionState.asStateFlow()
 
-    init { checkSession() }
+    suspend fun checkSession(): Boolean {
+        // Minimum splash display time
+        val minSplashJob = viewModelScope.launch {
+            delay(1800L)
+        }
 
-    private fun checkSession() {
-        viewModelScope.launch {
-            delay(1600L)
-            val user = try {
-                authPort.currentUser()
-            } catch (_: Exception) {
-                null
-            }
-            _sessionState.value = if (user != null) AuthSessionState.Active else AuthSessionState.Expired
+        return try {
+            val currentUser = authPort.currentUser()
+            Log.d("Authentication", currentUser?.email ?: "No user")
+
+            // Wait for minimum splash time before proceeding
+            minSplashJob.join()
+
+            currentUser != null
+        } catch (e: Exception) {
+            Log.e("Authentication", "Error checking session", e)
+            minSplashJob.join() // still wait for splash
+            false
         }
     }
 }

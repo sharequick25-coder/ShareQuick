@@ -32,14 +32,13 @@ fun TransferScreen(
     viewModel: TransferViewModel,
     onNavigateBack: () -> Unit
 ) {
-
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 
-    LaunchedEffect(Unit) {
-        if (uiState is TransferUiState.Idle) {
-            viewModel.startTransfer(context)
-        }
+    // Key on the ViewModel instance — runs once per ViewModel lifetime.
+    // transferStarted guard in ViewModel prevents double execution.
+    LaunchedEffect(viewModel) {
+        viewModel.startTransfer(context)
     }
 
     TransferContent(
@@ -48,7 +47,7 @@ fun TransferScreen(
         fileSize = viewModel.fileSize,
         fileMime = viewModel.fileMime,
         deviceName = viewModel.deviceName,
-        isSender = viewModel.role == "SENDER",
+        isSender = viewModel.isSender,
         onCancel = {
             viewModel.cancel()
             onNavigateBack()

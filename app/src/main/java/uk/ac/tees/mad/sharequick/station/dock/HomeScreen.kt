@@ -1,7 +1,9 @@
 package uk.ac.tees.mad.sharequick.station.dock
 
+import android.bluetooth.BluetoothAdapter
 import android.content.Intent
 import android.provider.Settings
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -24,10 +26,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import uk.ac.tees.mad.sharequick.app.AppContainer
 import uk.ac.tees.mad.sharequick.capability.sharing.*
 import uk.ac.tees.mad.sharequick.ui.theme.*
 import uk.ac.tees.mad.sharequick.hub.entity.*
 import uk.ac.tees.mad.sharequick.plaform.permission.PermissionHandler
+import uk.ac.tees.mad.sharequick.plaform.util.StreamHolder
 import uk.ac.tees.mad.sharequick.platform.storage.StorageGateway
 import java.text.SimpleDateFormat
 import java.util.*
@@ -35,9 +39,10 @@ import java.util.*
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
+    container: AppContainer,                          // ADD
     onNavigateToTransfer: (filePath: String, fileName: String, fileSize: Long, fileMime: String, deviceId: String, deviceName: String, transport: String, role: String) -> Unit,
     onNavigateToSettings: () -> Unit
-) {
+){
     val uiState by viewModel.uiState.collectAsState()
     val history by viewModel.history.collectAsState()
     val context = LocalContext.current
@@ -47,9 +52,46 @@ fun HomeScreen(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results -> permissionsGranted = results.values.all { it } }
 
+    // FIX: Bluetooth enable launcher
+    val bluetoothEnableLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { /* result handled — HomeViewModel re-checks on next scan */ }
+
+    // FIX: Watch for ServiceDisabled state and prompt to enable BT automatically
+    val scanState = uiState.scanState
+    LaunchedEffect(scanState) {
+        if (scanState is ScanState.ServiceDisabled && scanState.settingsAction == "bluetooth") {
+            val enableBtIntent = Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
+            bluetoothEnableLauncher.launch(enableBtIntent)
+        }
+    }
+
     val storageGateway = remember { StorageGateway(context) }
-    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        uri?.let { viewModel.onFilePicked(it) { u -> storageGateway.resolveFilePayload(u) } }
+    // In HomeScreen composable
+
+    val filePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        uri?.let {
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (e: Exception) {
+                Log.w("FILE_PICKER", "Persistable grant failed: ${e.message}")
+            }
+
+            // Open stream NOW on main thread while grant is live
+            val stream = try {
+                context.contentResolver.openInputStream(uri)
+            } catch (e: Exception) {
+                Log.e("FILE_PICKER", "Failed to open stream: ${e.message}", e)
+                null
+            }
+
+            viewModel.setPendingInputStream(stream)
+            viewModel.onFilePicked(it) { u -> storageGateway.resolveFilePayload(u) }
+        }
     }
 
     DisposableEffect(Unit) { onDispose { viewModel.stopScan() } }
@@ -64,12 +106,16 @@ fun HomeScreen(
     HomeContent(
         uiState = uiState,
         history = history,
-        onPickFile = { filePicker.launch("*/*") },
-        onClearFile = viewModel::clearSelectedFile,
+        onPickFile = { filePicker.launch(arrayOf("*/*")) },
+        onClearFile = {
+            viewModel.clearSelectedFile()
+        },
         onStartScan = { viewModel.startBluetoothScan(context) },
         onStopScan = viewModel::stopScan,
         onPeerSelected = { peer ->
             val file = uiState.selectedFile ?: return@HomeContent
+            // Store stream in AppContainer — transferViewModel() will claim it
+            container.pendingInputStream = viewModel.consumePendingInputStream()
             onNavigateToTransfer(
                 file.uriString, file.name, file.sizeBytes, file.mimeType,
                 peer.id, peer.name, TransportType.BLUETOOTH.name, TransferRole.SENDER.name

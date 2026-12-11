@@ -1,5 +1,6 @@
 package uk.ac.tees.mad.sharequick.station.launch
 
+import android.util.Log
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -17,20 +18,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import uk.ac.tees.mad.sharequick.app.AuthSessionState
 import uk.ac.tees.mad.sharequick.app.SplashViewModel
 import uk.ac.tees.mad.sharequick.ui.theme.*
 
 @Composable
-fun SplashScreen(viewModel: SplashViewModel, onNavigateToHome: () -> Unit, onNavigateToAuth: () -> Unit) {
-    val sessionState by viewModel.sessionState.collectAsState()
-    LaunchedEffect(sessionState) {
-        when (sessionState) {
-            is AuthSessionState.Active -> onNavigateToHome()
-            is AuthSessionState.Expired -> onNavigateToAuth()
-            else -> {}
+fun SplashScreen(
+    viewModel: SplashViewModel,
+    onNavigateToHome: () -> Unit,
+    onNavigateToAuth: () -> Unit
+) {
+
+    LaunchedEffect(Unit) {
+        delay(2000L)
+        val loggedIn = viewModel.checkSession()
+        if (loggedIn){
+            onNavigateToHome()
+        }else{
+            onNavigateToAuth()
         }
     }
+
     SplashContent()
 }
 

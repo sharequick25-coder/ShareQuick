@@ -49,6 +49,7 @@ fun ShareQuickNavGraph(container: AppContainer) {
         composable(Route.Home.path) {
             HomeScreen(
                 viewModel = container.homeViewModel(),
+                container = container,
                 onNavigateToTransfer = { filePath, fileName, fileSize, fileMime, deviceId, deviceName, transport, role ->
                     navController.navigate(
                         Route.Transfer.buildRoute(filePath, fileName, fileSize, fileMime, deviceId, deviceName, transport, role)
@@ -75,23 +76,18 @@ fun ShareQuickNavGraph(container: AppContainer) {
             val args = backStackEntry.arguments
             TransferScreen(
                 viewModel = container.transferViewModel(
-                    filePath = java.net.URLDecoder.decode(
-                        args?.getString(Route.Transfer.ARG_FILE_PATH) ?: "", "UTF-8"
-                    ),
-                    fileName = java.net.URLDecoder.decode(
-                        args?.getString(Route.Transfer.ARG_FILE_NAME) ?: "", "UTF-8"
-                    ),
+                    filePath = java.net.URLDecoder.decode(args?.getString(Route.Transfer.ARG_FILE_PATH) ?: "", "UTF-8"),
+                    fileName = java.net.URLDecoder.decode(args?.getString(Route.Transfer.ARG_FILE_NAME) ?: "", "UTF-8"),
                     fileSize = args?.getLong(Route.Transfer.ARG_FILE_SIZE) ?: 0L,
-                    fileMime = java.net.URLDecoder.decode(
-                        args?.getString(Route.Transfer.ARG_FILE_MIME) ?: "", "UTF-8"
-                    ),
+                    fileMime = java.net.URLDecoder.decode(args?.getString(Route.Transfer.ARG_FILE_MIME) ?: "", "UTF-8"),
                     deviceId = args?.getString(Route.Transfer.ARG_DEVICE_ID) ?: "",
-                    deviceName = java.net.URLDecoder.decode(
-                        args?.getString(Route.Transfer.ARG_DEVICE_NAME) ?: "", "UTF-8"
-                    ),
-                    role = args?.getString(Route.Transfer.ARG_ROLE) ?: "SENDER"
+                    deviceName = java.net.URLDecoder.decode(args?.getString(Route.Transfer.ARG_DEVICE_NAME) ?: "", "UTF-8"),
+                    role = args?.getString(Route.Transfer.ARG_ROLE) ?: "RECEIVER"
                 ),
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = {
+                    navController.popBackStack()
+                    // clearTransferViewModel() is now handled by Home composable entry above
+                }
             )
         }
 

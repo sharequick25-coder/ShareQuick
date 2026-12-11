@@ -2,6 +2,7 @@ package uk.ac.tees.mad.sharequick.capability.sharing
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
@@ -41,11 +42,28 @@ class HomeViewModel(
 
     private var scanJob: Job? = null
 
+    // Holds the open stream until TransferViewModel claims it
+    private var pendingInputStream: java.io.InputStream? = null
+
+    fun consumePendingInputStream(): java.io.InputStream? {
+        val s = pendingInputStream
+        pendingInputStream = null
+        return s
+    }
+
+    fun setPendingInputStream(stream: java.io.InputStream?) {
+        pendingInputStream?.close() // close any previous unclaimed stream
+        pendingInputStream = stream
+    }
+
     fun onFilePicked(uri: Uri, resolvePayload: (Uri) -> FilePayload?) {
-        _uiState.value = _uiState.value.copy(selectedFile = resolvePayload(uri))
+        val payload = resolvePayload(uri) ?: return
+        _uiState.value = _uiState.value.copy(selectedFile = payload)
     }
 
     fun clearSelectedFile() {
+        pendingInputStream?.close()
+        pendingInputStream = null
         _uiState.value = _uiState.value.copy(selectedFile = null)
     }
 
